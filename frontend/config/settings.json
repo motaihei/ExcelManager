@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "uiRefreshIntervalSeconds": 30,
+  "autoRefreshEnabled": true,
+  "backendCollectionIntervalSeconds": 10
+}
