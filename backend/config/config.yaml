@@ -1,7 +1,8 @@
 collection_interval_seconds: 60
-debug_logging: false
+debug_logging: true
 retry_count: 3
 retry_interval_seconds: 1
 db_path: data/excel_manager.db
 log_dir: logs
 batch_commit_size: 100
+folder_scan_concurrency: 1

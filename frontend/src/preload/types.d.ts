@@ -21,6 +21,7 @@ declare global {
       loadSettings: () => Promise<UiSettings>
       saveSettings: (settings: UiSettings) => Promise<UiSettings>
       writeLog: (payload: UiLogPayload) => Promise<void>
+      selectFolder: () => Promise<string | null>
     }
   }
 }

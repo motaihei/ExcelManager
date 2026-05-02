@@ -18,7 +18,8 @@ const appAPI = {
   ping: (): string => 'pong',
   loadSettings: async (): Promise<UiSettings> => ipcRenderer.invoke('settings:load'),
   saveSettings: async (settings: UiSettings): Promise<UiSettings> => ipcRenderer.invoke('settings:save', settings),
-  writeLog: async (payload: UiLogPayload): Promise<void> => ipcRenderer.invoke('log:write', payload)
+  writeLog: async (payload: UiLogPayload): Promise<void> => ipcRenderer.invoke('log:write', payload),
+  selectFolder: async (): Promise<string | null> => ipcRenderer.invoke('dialog:select-folder')
 }
 
 if (process.contextIsolated) {

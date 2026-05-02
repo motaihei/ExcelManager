@@ -39,6 +39,138 @@ button:hover {
   background: #f2f6fb;
 }
 
+button:disabled {
+  background: #eef1f4;
+  border-color: #c9d1dc;
+  color: #7b8794;
+  cursor: not-allowed;
+}
+
+.appLayout {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.appMain {
+  height: 100vh;
+  margin-left: 44px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sidebar {
+  background: #1f2937;
+  border-right: 1px solid #111827;
+  bottom: 0;
+  box-shadow: 2px 0 5px rgb(15 23 42 / 18%);
+  color: #f8fafc;
+  left: 0;
+  overflow: hidden;
+  position: fixed;
+  top: 0;
+  transition: width 160ms ease;
+  width: 44px;
+  z-index: 20;
+}
+
+.sidebar:hover {
+  width: 176px;
+}
+
+.sidebarBrand {
+  align-items: center;
+  border-bottom: 1px solid #374151;
+  display: flex;
+  font-size: 12px;
+  font-weight: 800;
+  gap: 6px;
+  height: 36px;
+  justify-content: flex-start;
+  letter-spacing: 0;
+  overflow: hidden;
+  padding: 0 10px;
+  white-space: nowrap;
+  width: 176px;
+}
+
+.sidebarBrandShort {
+  display: inline-flex;
+  flex: 0 0 24px;
+  justify-content: center;
+}
+
+.sidebarBrandFull {
+  opacity: 0;
+  transition: opacity 120ms ease;
+  width: 0;
+}
+
+.sidebar:hover .sidebarBrandFull {
+  opacity: 1;
+  width: auto;
+}
+
+.sidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.sidebarItem {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  color: #cbd5e1;
+  display: flex;
+  gap: 8px;
+  height: 34px;
+  overflow: hidden;
+  padding: 0 8px 0 7px;
+  text-align: left;
+  width: 176px;
+}
+
+.sidebarItem:hover {
+  background: #2f3b4a;
+  color: #ffffff;
+}
+
+.sidebarItem.active {
+  background: #e6eef8;
+  border-left-color: #2563eb;
+  color: #0f172a;
+}
+
+.sidebarIcon {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 24px;
+  font-size: 16px;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+.sidebarLabel {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 120ms ease;
+  white-space: nowrap;
+  width: 0;
+}
+
+.sidebar:hover .sidebarLabel {
+  opacity: 1;
+  width: auto;
+}
+
 .appShell {
   display: grid;
   grid-template-rows: auto auto 1fr;
@@ -510,6 +642,213 @@ button:hover {
   margin-top: 8px;
 }
 
+.panelShell {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panelHeader {
+  align-items: center;
+  background: #f8fafc;
+  border-bottom: 1px solid #bfc7d1;
+  display: flex;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.scanControlStrip {
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #c9d1dc;
+  display: flex;
+  gap: 8px;
+  min-height: 32px;
+  overflow: hidden;
+  padding: 4px 8px;
+}
+
+.scanPathField {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.fieldLabel {
+  color: #5f6b7a;
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.scanPathInput {
+  border: 1px solid #b8c3d0;
+  color: #1f2937;
+  flex: 1 1 auto;
+  font: inherit;
+  height: 24px;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.scanStatusBadge {
+  border: 1px solid #c5ccd6;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 88px;
+  padding: 2px 8px;
+  text-align: center;
+}
+
+.scanStatusBadge.idle,
+.scanStatusBadge.queued {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.scanStatusBadge.running {
+  background: #eef6ff;
+  border-color: #8fb6e8;
+  color: #1d4ed8;
+}
+
+.scanStatusBadge.success {
+  background: #e9f6ec;
+  border-color: #86b391;
+  color: #176534;
+}
+
+.scanStatusBadge.partial_success {
+  background: #fff7ed;
+  border-color: #f3b56b;
+  color: #9a3412;
+}
+
+.scanStatusBadge.failed {
+  background: #fff0f0;
+  border-color: #dc9b9b;
+  color: #991b1b;
+}
+
+.scanContentGrid {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.scanSummaryPane,
+.scanErrorsPane,
+.settingsPlaceholder {
+  background: #f8fafc;
+  border-bottom: 1px solid #c9d1dc;
+  min-height: 0;
+  padding: 6px 8px;
+}
+
+.scanErrorsPane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.scanSectionTitle {
+  color: #2f3b4a;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.detailGrid {
+  background: #ffffff;
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.detailGrid th,
+.detailGrid td {
+  border: 1px solid #d6dde6;
+  font-size: 12px;
+  height: 24px;
+  line-height: 1.25;
+  overflow: hidden;
+  padding: 2px 6px;
+  text-align: left;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.detailGrid th {
+  background: #eef2f7;
+  color: #5f6b7a;
+  font-weight: 700;
+  width: 150px;
+}
+
+.scanErrorTableFrame {
+  border: 1px solid #c9d1dc;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.scanErrorGrid {
+  background: #ffffff;
+  border-collapse: collapse;
+  min-width: 980px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.scanErrorGrid th,
+.scanErrorGrid td {
+  border-bottom: 1px solid #dce2ea;
+  border-right: 1px solid #cfd7e3;
+  height: 24px;
+  line-height: 1.25;
+  overflow: hidden;
+  padding: 2px 6px;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.scanErrorGrid th {
+  background: linear-gradient(#f7f9fc, #e7ecf3);
+  border-bottom: 1px solid #aeb8c5;
+  color: #2f3b4a;
+  font-size: 12px;
+  font-weight: 700;
+  position: sticky;
+  text-align: left;
+  top: 0;
+  z-index: 5;
+}
+
+.scanErrorPath {
+  font-family: "Cascadia Code", Consolas, monospace;
+  width: 45%;
+}
+
+.scanErrorType {
+  width: 130px;
+}
+
+.scanErrorMessage {
+  width: 32%;
+}
+
+.scanErrorTime {
+  width: 170px;
+}
+
 @media (max-width: 760px) {
   .topBar {
     align-items: stretch;
@@ -523,5 +862,14 @@ button:hover {
 
   .statusStrip {
     overflow-x: auto;
+  }
+
+  .scanControlStrip {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .scanPathField {
+    width: 100%;
   }
 }

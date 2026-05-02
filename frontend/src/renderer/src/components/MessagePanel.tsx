@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { UiLogEntry } from '../types/excelBook'
 
 type MessagePanelProps = {
@@ -15,11 +16,20 @@ function formatLogLine(log: UiLogEntry): string {
 }
 
 export function MessagePanel({ logs }: MessagePanelProps): JSX.Element {
-  const message = logs.slice(0, 4).map(formatLogLine).join('\n')
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const message = logs.slice(0, 4).reverse().map(formatLogLine).join('\n')
+
+  useEffect(() => {
+    if (!textareaRef.current) {
+      return
+    }
+    textareaRef.current.scrollTop = textareaRef.current.scrollHeight
+  }, [message])
 
   return (
     <section className="messageArea" aria-label="状態メッセージ">
       <textarea
+        ref={textareaRef}
         className="messageBox"
         value={message || '状態メッセージはまだありません。'}
         readOnly

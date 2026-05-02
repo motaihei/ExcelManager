@@ -1,5 +1,21 @@
-import { ExcelBooksPage } from './pages/ExcelBooksPage'
+import { useState } from 'react'
+import { Sidebar } from './components/Sidebar'
+import type { ActivePanel } from './components/Sidebar'
+import { CurrentWorkbooksPanel } from './pages/CurrentWorkbooksPanel'
+import { FolderScanPanel } from './pages/FolderScanPanel'
+import { SettingsPanel } from './pages/SettingsPanel'
 
 export default function App(): JSX.Element {
-  return <ExcelBooksPage />
+  const [activePanel, setActivePanel] = useState<ActivePanel>('currentWorkbooks')
+
+  return (
+    <div className="appLayout">
+      <Sidebar activePanel={activePanel} onChange={setActivePanel} />
+      <div className="appMain">
+        {activePanel === 'currentWorkbooks' ? <CurrentWorkbooksPanel /> : null}
+        {activePanel === 'folderScan' ? <FolderScanPanel /> : null}
+        {activePanel === 'settings' ? <SettingsPanel /> : null}
+      </div>
+    </div>
+  )
 }

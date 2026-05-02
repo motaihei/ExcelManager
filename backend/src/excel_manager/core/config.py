@@ -21,12 +21,14 @@ class AppConfig:
         db_path: Path,
         log_dir: Path,
         batch_commit_size: int,
+        folder_scan_concurrency: int,
         allowed_origins: list[str],
     ) -> None:
         self.runtime_settings = runtime_settings
         self.db_path = db_path
         self.log_dir = log_dir
         self.batch_commit_size = batch_commit_size
+        self.folder_scan_concurrency = folder_scan_concurrency
         self.allowed_origins = allowed_origins
 
 
@@ -66,12 +68,13 @@ def load_config(config_path: str = "config/config.yaml") -> AppConfig:
     db_path = Path(str(parsed.get("db_path", "data/excel_manager.db")))
     log_dir = Path(str(parsed.get("log_dir", "logs")))
     batch_commit_size = int(parsed.get("batch_commit_size", 100))
+    folder_scan_concurrency = int(parsed.get("folder_scan_concurrency", 1))
     allowed_origins_raw = os.getenv(
         "ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
     )
     allowed_origins = [origin.strip() for origin in allowed_origins_raw.split(",") if origin.strip()]
-    return AppConfig(settings, db_path, log_dir, batch_commit_size, allowed_origins)
+    return AppConfig(settings, db_path, log_dir, batch_commit_size, folder_scan_concurrency, allowed_origins)
 
 
 def dump_runtime_settings(settings: RuntimeSettings) -> dict:
