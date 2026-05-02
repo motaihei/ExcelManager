@@ -5,6 +5,8 @@ type UiSettings = {
   uiRefreshIntervalSeconds: number
   autoRefreshEnabled: boolean
   backendCollectionIntervalSeconds: number
+  historySearchDebounceMs: number
+  historyDefaultPageSize: 20 | 50 | 100
 }
 
 type UiLogPayload = {

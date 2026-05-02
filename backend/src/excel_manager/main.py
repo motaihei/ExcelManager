@@ -54,6 +54,7 @@ async def on_startup() -> None:
     app.state.conn = conn
     app.state.state_store = state_store
     app.state.periodic_job = periodic_job
+    app.state.workbook_repository = repository
     app.state.folder_scan_repository = folder_scan_repository
     app.state.scan_job_manager = scan_job_manager
 

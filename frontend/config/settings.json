@@ -2,5 +2,7 @@
   "schemaVersion": 1,
   "uiRefreshIntervalSeconds": 30,
   "autoRefreshEnabled": true,
-  "backendCollectionIntervalSeconds": 10
+  "backendCollectionIntervalSeconds": 10,
+  "historySearchDebounceMs": 300,
+  "historyDefaultPageSize": 50
 }

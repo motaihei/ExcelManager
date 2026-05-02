@@ -79,7 +79,7 @@ class PeriodicCollectorJob:
 
                 persistables = to_persistable_workbooks(result.workbooks)
                 if persistables:
-                    self._repository.upsert_workbooks(persistables, result.collected_at)
+                    self._repository.upsert_workbooks_from_opened(persistables, result.collected_at)
                 logger.info(
                     "Collection completed: excel_running=%s workbooks=%d persisted=%d partial_error=%s",
                     result.excel_running,

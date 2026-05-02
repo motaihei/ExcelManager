@@ -192,7 +192,7 @@ class FolderScanner:
 
         registered_count = 0
         if workbooks:
-            self._workbook_repository.upsert_workbooks(workbooks, now_jst())
+            self._workbook_repository.upsert_workbooks_from_scan(workbooks, now_jst())
             registered_count = len(workbooks)
 
         self._scan_repository.update_counts(scan_run_id, found_count, registered_count, error_count)
