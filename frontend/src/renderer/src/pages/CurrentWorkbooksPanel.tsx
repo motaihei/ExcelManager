@@ -13,6 +13,8 @@ type UiSettings = {
   uiRefreshIntervalSeconds: number
   autoRefreshEnabled: boolean
   backendCollectionIntervalSeconds: number
+  historySearchDebounceMs: number
+  historyDefaultPageSize: 20 | 50 | 100
 }
 
 function areBooksShallowEqual(prev: ExcelBook[], next: ExcelBook[]): boolean {
@@ -121,6 +123,8 @@ export function CurrentWorkbooksPanel(): JSX.Element {
   const [draftUiRefreshIntervalSeconds, setDraftUiRefreshIntervalSeconds] = useState(defaultUiRefreshIntervalSeconds)
   const [draftAutoRefreshEnabled, setDraftAutoRefreshEnabled] = useState(true)
   const [draftBackendCollectionIntervalSeconds, setDraftBackendCollectionIntervalSeconds] = useState(10)
+  const [historySearchDebounceMs, setHistorySearchDebounceMs] = useState(300)
+  const [historyDefaultPageSize, setHistoryDefaultPageSize] = useState<20 | 50 | 100>(50)
   const [topRegionHeight, setTopRegionHeight] = useState(240)
   const [messageHeight, setMessageHeight] = useState(56)
   const [activeDivider, setActiveDivider] = useState<'top-bottom' | 'message-table' | null>(null)
@@ -173,6 +177,8 @@ export function CurrentWorkbooksPanel(): JSX.Element {
     setDraftUiRefreshIntervalSeconds(nextUiInterval)
     setDraftAutoRefreshEnabled(settings.autoRefreshEnabled)
     setDraftBackendCollectionIntervalSeconds(nextBackendInterval)
+    setHistorySearchDebounceMs(Math.max(100, Math.floor(settings.historySearchDebounceMs)))
+    setHistoryDefaultPageSize(settings.historyDefaultPageSize)
   }, [])
 
   const loadWorkbooks = useCallback(
@@ -516,7 +522,9 @@ export function CurrentWorkbooksPanel(): JSX.Element {
                         schemaVersion: 1,
                         uiRefreshIntervalSeconds: draftUiRefreshIntervalSeconds,
                         autoRefreshEnabled: draftAutoRefreshEnabled,
-                        backendCollectionIntervalSeconds: draftBackendCollectionIntervalSeconds
+                        backendCollectionIntervalSeconds: draftBackendCollectionIntervalSeconds,
+                        historySearchDebounceMs,
+                        historyDefaultPageSize
                       }
                       const saved = await window.appAPI.saveSettings(nextSettings)
                       applySettings(saved)

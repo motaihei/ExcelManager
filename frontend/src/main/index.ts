@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
 import { existsSync, mkdirSync } from 'node:fs'
 import { appendFile, copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -9,6 +9,8 @@ type UiSettings = {
   uiRefreshIntervalSeconds: number
   autoRefreshEnabled: boolean
   backendCollectionIntervalSeconds: number
+  historySearchDebounceMs: number
+  historyDefaultPageSize: 20 | 50 | 100
 }
 
 type UiLogPayload = {
@@ -22,7 +24,9 @@ const defaultSettings: UiSettings = {
   schemaVersion: 1,
   uiRefreshIntervalSeconds: 30,
   autoRefreshEnabled: true,
-  backendCollectionIntervalSeconds: 10
+  backendCollectionIntervalSeconds: 10,
+  historySearchDebounceMs: 300,
+  historyDefaultPageSize: 50
 }
 
 function getConfigDir(): string {
@@ -58,12 +62,24 @@ function normalizeSettings(value: Partial<UiSettings> | null | undefined): UiSet
       ? Math.max(1, Math.floor(value.backendCollectionIntervalSeconds))
       : defaultSettings.backendCollectionIntervalSeconds
 
+  const historySearchDebounceMs =
+    typeof value?.historySearchDebounceMs === 'number' && Number.isFinite(value.historySearchDebounceMs)
+      ? Math.max(100, Math.floor(value.historySearchDebounceMs))
+      : defaultSettings.historySearchDebounceMs
+
+  const historyDefaultPageSize =
+    value?.historyDefaultPageSize === 20 || value?.historyDefaultPageSize === 50 || value?.historyDefaultPageSize === 100
+      ? value.historyDefaultPageSize
+      : defaultSettings.historyDefaultPageSize
+
   return {
     schemaVersion: defaultSettings.schemaVersion,
     uiRefreshIntervalSeconds,
     autoRefreshEnabled:
       typeof value?.autoRefreshEnabled === 'boolean' ? value.autoRefreshEnabled : defaultSettings.autoRefreshEnabled,
-    backendCollectionIntervalSeconds
+    backendCollectionIntervalSeconds,
+    historySearchDebounceMs,
+    historyDefaultPageSize
   }
 }
 
@@ -167,12 +183,15 @@ function registerIpcHandlers(): void {
 }
 
 function createWindow(): void {
+  const appIconPath = join(process.cwd(), 'assets', 'icons', 'app.ico')
   const mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,
     minWidth: 960,
     minHeight: 640,
     title: 'ExcelManager',
+    icon: existsSync(appIconPath) ? appIconPath : undefined,
+    autoHideMenuBar: true,
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -181,6 +200,7 @@ function createWindow(): void {
       sandbox: false
     }
   })
+  mainWindow.setMenuBarVisibility(false)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -200,6 +220,7 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.excelmanager.app')
+  Menu.setApplicationMenu(null)
   registerIpcHandlers()
 
   app.on('browser-window-created', (_, window) => {

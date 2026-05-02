@@ -873,3 +873,101 @@ button:disabled {
     width: 100%;
   }
 }
+
+.historyPanelShell {
+  grid-template-rows: auto auto auto auto 1fr auto;
+}
+
+.historySearchPanel {
+  background: #ffffff;
+  border-bottom: 1px solid #c9d1dc;
+  padding: 6px 8px;
+}
+
+.historySearchRow,
+.historyAdvancedRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historyAdvancedRow {
+  border-top: 1px solid #e3e8ef;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.historySearchInput {
+  border: 1px solid #b8c3d0;
+  border-radius: 3px;
+  font: inherit;
+  min-width: 280px;
+  padding: 4px 6px;
+}
+
+.historyExtensions {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.historyExtensions label,
+.historyAdvancedRow label {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.historyPagingStrip {
+  border-top: 0;
+}
+
+.historyPagerFooter {
+  align-items: center;
+  background: #f8fafc;
+  border-top: 1px solid #c9d1dc;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.historyPageButtonActive {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+
+.historyPathCell {
+  position: relative;
+}
+
+.historyPathCell span {
+  display: inline-block;
+  max-width: calc(100% - 54px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.historyPathCopyButton {
+  font-size: 11px;
+  height: 20px;
+  margin-left: 6px;
+  min-height: 20px;
+  opacity: 0;
+  padding: 0 6px;
+  transition: opacity 0.3s ease;
+}
+
+.historyPathCell:hover .historyPathCopyButton {
+  opacity: 1;
+}
+
+.historyGrid td,
+.historyGrid th {
+  font-size: 12px;
+}

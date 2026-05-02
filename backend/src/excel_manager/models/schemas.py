@@ -32,6 +32,30 @@ class CurrentWorkbooksData(BaseModel):
     workbooks: list[WorkbookView]
 
 
+class WorkbookHistoryItemData(BaseModel):
+    id: int
+    name: str
+    full_path: str
+    extension: str
+    file_size: int | None
+    last_modified_at: str | None
+    created_at: str
+    updated_at: str
+    last_opened_at: str | None
+    last_scanned_at: str | None
+    detected_source: Literal["opened", "scanned", "both", "unknown"]
+
+
+class WorkbookHistoryListData(BaseModel):
+    items: list[WorkbookHistoryItemData]
+    page: int
+    page_size: int
+    total_count: int
+    total_pages: int
+    has_previous: bool
+    has_next: bool
+
+
 class RuntimeSettings(BaseModel):
     collection_interval_seconds: int = Field(ge=1)
     debug_logging: bool = False

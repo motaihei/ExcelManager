@@ -74,6 +74,17 @@ class FolderScanRepositoryTests(unittest.TestCase):
         self.assertEqual(rows[0]["name"], "Renamed.xlsx")
         self.assertEqual(rows[0]["file_size"], 6)
 
+    def test_scan_upsert_updates_last_scanned_at(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "Scanned.xlsx"
+            path.write_text("first", encoding="utf-8")
+            workbook = PersistWorkbook("Scanned.xlsx", str(path), ".xlsx", 10, "2026-05-02 10:00:00")
+            self.workbook_repository.upsert_workbooks_from_scan([workbook], now_jst())
+
+        row = self.conn.execute("SELECT last_scanned_at, last_opened_at FROM excel_workbooks").fetchone()
+        self.assertIsNotNone(row["last_scanned_at"])
+        self.assertIsNone(row["last_opened_at"])
+
 
 class FolderScannerTests(unittest.TestCase):
     def setUp(self) -> None:

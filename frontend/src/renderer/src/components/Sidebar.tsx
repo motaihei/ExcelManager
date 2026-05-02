@@ -1,4 +1,4 @@
-export type ActivePanel = 'currentWorkbooks' | 'folderScan' | 'settings'
+export type ActivePanel = 'currentWorkbooks' | 'folderScan' | 'workbookHistory' | 'settings'
 
 type SidebarItem = {
   id: ActivePanel
@@ -14,6 +14,7 @@ type SidebarProps = {
 const sidebarItems: SidebarItem[] = [
   { id: 'currentWorkbooks', icon: '📄', label: '現在のExcel' },
   { id: 'folderScan', icon: '📁', label: 'フォルダスキャン' },
+  { id: 'workbookHistory', icon: '🕘', label: '履歴' },
   { id: 'settings', icon: '⚙', label: '設定' }
 ]
 

@@ -12,6 +12,8 @@ SCHEMA_STATEMENTS = [
         extension TEXT NOT NULL,
         file_size INTEGER NULL,
         last_modified_at TEXT NULL,
+        last_opened_at TEXT NULL,
+        last_scanned_at TEXT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
     )
@@ -67,3 +69,15 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
     with conn:
         for statement in SCHEMA_STATEMENTS:
             conn.execute(statement)
+        _ensure_workbook_history_columns(conn)
+
+
+def _ensure_workbook_history_columns(conn: sqlite3.Connection) -> None:
+    existing_columns = {
+        str(row["name"])
+        for row in conn.execute("PRAGMA table_info(excel_workbooks)").fetchall()
+    }
+    if "last_opened_at" not in existing_columns:
+        conn.execute("ALTER TABLE excel_workbooks ADD COLUMN last_opened_at TEXT NULL")
+    if "last_scanned_at" not in existing_columns:
+        conn.execute("ALTER TABLE excel_workbooks ADD COLUMN last_scanned_at TEXT NULL")
