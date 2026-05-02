@@ -14,9 +14,10 @@ type SidebarProps = {
 const sidebarItems: SidebarItem[] = [
   { id: 'currentWorkbooks', icon: '📄', label: '現在のExcel' },
   { id: 'folderScan', icon: '📁', label: 'フォルダスキャン' },
-  { id: 'workbookHistory', icon: '🕘', label: '履歴' },
-  { id: 'settings', icon: '⚙', label: '設定' }
+  { id: 'workbookHistory', icon: '🕘', label: '履歴' }
 ]
+
+const settingsItem: SidebarItem = { id: 'settings', icon: '⚙', label: '設定' }
 
 export function Sidebar({ activePanel, onChange }: SidebarProps): JSX.Element {
   return (
@@ -41,6 +42,18 @@ export function Sidebar({ activePanel, onChange }: SidebarProps): JSX.Element {
             <span className="sidebarLabel">{item.label}</span>
           </button>
         ))}
+        <button
+          type="button"
+          className={`sidebarItem sidebarItemBottom ${activePanel === settingsItem.id ? 'active' : ''}`}
+          onClick={() => onChange(settingsItem.id)}
+          aria-current={activePanel === settingsItem.id ? 'page' : undefined}
+          title={settingsItem.label}
+        >
+          <span className="sidebarIcon" aria-hidden="true">
+            {settingsItem.icon}
+          </span>
+          <span className="sidebarLabel">{settingsItem.label}</span>
+        </button>
       </nav>
     </aside>
   )

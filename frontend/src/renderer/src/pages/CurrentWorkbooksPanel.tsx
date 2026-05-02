@@ -117,12 +117,8 @@ export function CurrentWorkbooksPanel(): JSX.Element {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [logs, setLogs] = useState<UiLogEntry[]>([])
   const [isLogExpanded, setIsLogExpanded] = useState(false)
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [uiRefreshIntervalSeconds, setUiRefreshIntervalSeconds] = useState(defaultUiRefreshIntervalSeconds)
   const [backendCollectionIntervalSeconds, setBackendCollectionIntervalSeconds] = useState(10)
-  const [draftUiRefreshIntervalSeconds, setDraftUiRefreshIntervalSeconds] = useState(defaultUiRefreshIntervalSeconds)
-  const [draftAutoRefreshEnabled, setDraftAutoRefreshEnabled] = useState(true)
-  const [draftBackendCollectionIntervalSeconds, setDraftBackendCollectionIntervalSeconds] = useState(10)
   const [historySearchDebounceMs, setHistorySearchDebounceMs] = useState(300)
   const [historyDefaultPageSize, setHistoryDefaultPageSize] = useState<20 | 50 | 100>(50)
   const [topRegionHeight, setTopRegionHeight] = useState(240)
@@ -174,9 +170,6 @@ export function CurrentWorkbooksPanel(): JSX.Element {
     setUiRefreshIntervalSeconds(nextUiInterval)
     setAutoRefreshEnabled(settings.autoRefreshEnabled)
     setBackendCollectionIntervalSeconds(nextBackendInterval)
-    setDraftUiRefreshIntervalSeconds(nextUiInterval)
-    setDraftAutoRefreshEnabled(settings.autoRefreshEnabled)
-    setDraftBackendCollectionIntervalSeconds(nextBackendInterval)
     setHistorySearchDebounceMs(Math.max(100, Math.floor(settings.historySearchDebounceMs)))
     setHistoryDefaultPageSize(settings.historyDefaultPageSize)
   }, [])
@@ -392,18 +385,6 @@ export function CurrentWorkbooksPanel(): JSX.Element {
           <button type="button" className="toolbarButton" onClick={() => void loadWorkbooks('manual')}>
             {isFetching ? '取得中...' : '一覧更新'}
           </button>
-          <button
-            type="button"
-            className="toolbarButton"
-            onClick={() => {
-              setDraftUiRefreshIntervalSeconds(uiRefreshIntervalSeconds)
-              setDraftAutoRefreshEnabled(autoRefreshEnabled)
-              setDraftBackendCollectionIntervalSeconds(backendCollectionIntervalSeconds)
-              setIsSettingsModalOpen(true)
-            }}
-          >
-            設定
-          </button>
         </div>
       </header>
 
@@ -471,78 +452,6 @@ export function CurrentWorkbooksPanel(): JSX.Element {
           <LogPanel logs={displayLogs} expanded={isLogExpanded} onToggle={() => setIsLogExpanded((value) => !value)} />
         </div>
       </section>
-      {isSettingsModalOpen ? (
-        <div className="settingsModalBackdrop" role="dialog" aria-modal="true" aria-label="設定">
-          <div className="settingsModal">
-            <div className="settingsHeader">設定</div>
-            <label className="settingsField">
-              <span>UI更新間隔（秒）</span>
-              <input
-                type="number"
-                min={1}
-                className="settingsInput"
-                value={draftUiRefreshIntervalSeconds}
-                onChange={(event) =>
-                  setDraftUiRefreshIntervalSeconds(Math.max(1, Number(event.currentTarget.value) || 1))
-                }
-              />
-            </label>
-            <label className="settingsField settingsToggle">
-              <input
-                type="checkbox"
-                className="tinyCheckbox"
-                checked={draftAutoRefreshEnabled}
-                onChange={(event) => setDraftAutoRefreshEnabled(event.currentTarget.checked)}
-              />
-              <span>自動更新ON/OFF</span>
-            </label>
-            <label className="settingsField">
-              <span>Backend収集間隔（秒）</span>
-              <input
-                type="number"
-                min={1}
-                className="settingsInput"
-                value={draftBackendCollectionIntervalSeconds}
-                onChange={(event) =>
-                  setDraftBackendCollectionIntervalSeconds(Math.max(1, Number(event.currentTarget.value) || 1))
-                }
-              />
-            </label>
-            <div className="settingsActions">
-              <button type="button" className="toolbarButton" onClick={() => setIsSettingsModalOpen(false)}>
-                キャンセル
-              </button>
-              <button
-                type="button"
-                className="toolbarButton"
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const nextSettings: UiSettings = {
-                        schemaVersion: 1,
-                        uiRefreshIntervalSeconds: draftUiRefreshIntervalSeconds,
-                        autoRefreshEnabled: draftAutoRefreshEnabled,
-                        backendCollectionIntervalSeconds: draftBackendCollectionIntervalSeconds,
-                        historySearchDebounceMs,
-                        historyDefaultPageSize
-                      }
-                      const saved = await window.appAPI.saveSettings(nextSettings)
-                      applySettings(saved)
-                      setIsSettingsModalOpen(false)
-                      addLog('info', '設定を保存しました。')
-                    } catch (error) {
-                      const message = error instanceof Error ? error.message : '設定保存に失敗しました。'
-                      addLog('error', message)
-                    }
-                  })()
-                }}
-              >
-                保存
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </main>
   )
 }

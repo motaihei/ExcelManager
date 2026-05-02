@@ -71,6 +71,8 @@ button:disabled {
   top: 0;
   transition: width 160ms ease;
   width: 44px;
+  display: flex;
+  flex-direction: column;
   z-index: 20;
 }
 
@@ -113,9 +115,14 @@ button:disabled {
 
 .sidebarNav {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   padding: 6px 0;
+}
+
+.sidebarItemBottom {
+  margin-top: auto;
 }
 
 .sidebarItem {
@@ -616,15 +623,15 @@ button:disabled {
 
 .settingsField {
   align-items: center;
-  display: flex;
+  display: grid;
   font-size: 12px;
-  gap: 8px;
-  justify-content: space-between;
+  gap: 10px;
+  grid-template-columns: 220px 180px;
   margin-bottom: 8px;
 }
 
 .settingsToggle {
-  justify-content: flex-start;
+  align-items: center;
 }
 
 .settingsInput {
@@ -639,7 +646,57 @@ button:disabled {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
-  margin-top: 8px;
+  margin-top: 12px;
+}
+
+.settingsGroup {
+  background: #ffffff;
+  border: 1px solid #d6dde6;
+  margin-bottom: 10px;
+  padding: 10px;
+}
+
+.settingsGroupTitle {
+  border-bottom: 1px solid #e3e8f0;
+  color: #2f3b4a;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+}
+
+.settingsLabel {
+  color: #334155;
+  font-weight: 600;
+}
+
+.settingsStatusBadge {
+  border: 1px solid #c9d1dc;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 320px;
+  overflow: hidden;
+  padding: 2px 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settingsStatusBadge.idle {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.settingsStatusBadge.success {
+  background: #e9f6ec;
+  border-color: #86b391;
+  color: #176534;
+}
+
+.settingsStatusBadge.error {
+  background: #fff0f0;
+  border-color: #dc9b9b;
+  color: #991b1b;
 }
 
 .panelShell {
