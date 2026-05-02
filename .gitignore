@@ -96,6 +96,7 @@ backend/logs/
 *.log
 *.tmp
 *.temp
+temp_test/
 
 # Excel temporary lock files
 ~$*.xls
