@@ -1,5 +1,5 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
-import { type ChildProcess, spawn } from 'node:child_process'
+import { type ChildProcess, execFile, spawn } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { appendFile, copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -33,8 +33,10 @@ const defaultSettings: UiSettings = {
 const backendHealthUrl = 'http://127.0.0.1:8000/health'
 const backendStartupTimeoutMs = 30_000
 const backendHealthPollIntervalMs = 500
+const backendShutdownTimeoutMs = 5_000
 let backendProcess: ChildProcess | null = null
 let isQuitting = false
+let backendShutdownCompleted = false
 
 function getRuntimeRoot(): string {
   return is.dev ? process.cwd() : app.getPath('userData')
@@ -72,14 +74,103 @@ function getBackendExePath(): string {
   return join(process.resourcesPath, 'backend', 'excel-manager-api.exe')
 }
 
-function stopBackendProcess(): void {
-  if (!backendProcess || backendProcess.killed) {
-    backendProcess = null
+function execFileAsync(
+  file: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv
+): Promise<{ stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    execFile(file, args, { env, windowsHide: true }, (error, stdout, stderr) => {
+      if (error) {
+        reject(error)
+        return
+      }
+      resolve({ stdout, stderr })
+    })
+  })
+}
+
+function normalizeWindowsPath(value: string): string {
+  return value.replace(/\//g, '\\').toLowerCase()
+}
+
+async function cleanupStalePackagedBackends(backendExePath: string): Promise<void> {
+  if (is.dev || process.platform !== 'win32') {
     return
   }
 
+  const script = `
+$target = [IO.Path]::GetFullPath($env:EXCEL_MANAGER_BACKEND_EXE)
+$currentParent = [int]$env:EXCEL_MANAGER_PARENT_PID
+$processes = @(Get-CimInstance Win32_Process)
+$targets = $processes | Where-Object {
+  $_.Name -ieq 'excel-manager-api.exe' -and
+  $_.ExecutablePath -and
+  ([IO.Path]::GetFullPath($_.ExecutablePath) -ieq $target)
+}
+foreach ($process in $targets) {
+  if ([int]$process.ProcessId -eq $currentParent) {
+    continue
+  }
+  $parentPid = [int]$process.ParentProcessId
+  $parent = $processes | Where-Object { [int]$_.ProcessId -eq $parentPid } | Select-Object -First 1
+  $parentLooksAlive = $false
+  if ($parent -and $parent.Name) {
+    $parentName = [string]$parent.Name
+    $parentCommandLine = [string]$parent.CommandLine
+    $parentLooksAlive = ($parentName -ieq 'ExcelManager.exe') -or (($parentName -ieq 'electron.exe') -and ($parentCommandLine -like '*ExcelManager*'))
+  }
+  if (-not $parentLooksAlive) {
+    Stop-Process -Id ([int]$process.ProcessId) -Force
+    Write-Output ('Stopped stale backend process ' + $process.ProcessId)
+  }
+}
+`
+
+  try {
+    await execFileAsync('powershell.exe', [
+      '-NoLogo',
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      script
+    ], {
+      ...process.env,
+      EXCEL_MANAGER_BACKEND_EXE: backendExePath,
+      EXCEL_MANAGER_PARENT_PID: String(process.pid)
+    })
+  } catch (error) {
+    console.error('stale backend cleanup failed:', error)
+  }
+}
+
+async function waitForBackendExit(processToWait: ChildProcess, timeoutMs: number): Promise<void> {
+  if (processToWait.killed || processToWait.exitCode !== null) {
+    return
+  }
+
+  await new Promise<void>((resolve) => {
+    const timeout = setTimeout(resolve, timeoutMs)
+    processToWait.once('exit', () => {
+      clearTimeout(timeout)
+      resolve()
+    })
+  })
+}
+
+async function stopBackendProcess(): Promise<void> {
+  if (!backendProcess || backendProcess.killed) {
+    backendProcess = null
+    backendShutdownCompleted = true
+    return
+  }
+
+  const processToStop = backendProcess
   backendProcess.kill()
+  await waitForBackendExit(processToStop, backendShutdownTimeoutMs)
   backendProcess = null
+  backendShutdownCompleted = true
 }
 
 async function waitForBackendHealth(): Promise<void> {
@@ -116,8 +207,11 @@ async function startPackagedBackend(): Promise<void> {
     throw new Error(`Backend executable was not found: ${backendExePath}`)
   }
 
+  await cleanupStalePackagedBackends(backendExePath)
+
   const appDataRoot = app.getPath('userData')
   ensureDir(appDataRoot)
+  backendShutdownCompleted = false
 
   backendProcess = spawn(backendExePath, [], {
     cwd: appDataRoot,
@@ -127,12 +221,17 @@ async function startPackagedBackend(): Promise<void> {
     env: {
       ...process.env,
       EXCEL_MANAGER_APP_DATA_DIR: appDataRoot,
+      EXCEL_MANAGER_BACKEND_EXE: backendExePath,
+      EXCEL_MANAGER_PARENT_PID: String(process.pid),
       ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173,file://,null'
     }
   })
 
+  console.log(`started backend process: pid=${backendProcess.pid ?? 'unknown'} path=${normalizeWindowsPath(backendExePath)}`)
+
   backendProcess.once('exit', (code, signal) => {
     backendProcess = null
+    backendShutdownCompleted = true
     if (!isQuitting) {
       console.error(`backend process exited unexpectedly: code=${code ?? 'null'} signal=${signal ?? 'null'}`)
     }
@@ -333,7 +432,7 @@ app.whenReady().then(() => {
 
       const detail = error instanceof Error ? error.message : String(error)
       dialog.showErrorBox('ExcelManager backend 起動失敗', `backend を起動できませんでした。\n\n${detail}`)
-      stopBackendProcess()
+      void stopBackendProcess()
       app.quit()
     }
   })()
@@ -347,7 +446,7 @@ app.whenReady().then(() => {
         } catch (error) {
           const detail = error instanceof Error ? error.message : String(error)
           dialog.showErrorBox('ExcelManager backend 起動失敗', `backend を起動できませんでした。\n\n${detail}`)
-          stopBackendProcess()
+          void stopBackendProcess()
           app.quit()
         }
       })()
@@ -355,9 +454,15 @@ app.whenReady().then(() => {
   })
 })
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
   isQuitting = true
-  stopBackendProcess()
+  if (backendProcess && !backendShutdownCompleted) {
+    event.preventDefault()
+    void (async () => {
+      await stopBackendProcess()
+      app.quit()
+    })()
+  }
 })
 
 app.on('window-all-closed', () => {

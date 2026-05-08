@@ -18,6 +18,12 @@ if not exist "%FRONTEND_DIR%\package.json" (
   exit /b 1
 )
 
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$port = %API_PORT%; $connection = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($connection) { $ownerPid = [int]$connection.OwningProcess; $process = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $ownerPid) -ErrorAction SilentlyContinue; Write-Host ('Port ' + $port + ' is already in use by PID ' + $ownerPid + '.'); if ($process) { Write-Host ('Process: ' + $process.Name); Write-Host ('CommandLine: ' + $process.CommandLine) }; if ($process -and $process.Name -ieq 'excel-manager-api.exe') { Write-Host 'The packaged ExcelManager backend appears to be still running.'; Write-Host ('Stop it before development startup: Stop-Process -Id ' + $ownerPid + ' -Force') } else { Write-Host ('Check the owner process before starting development API: Get-Process -Id ' + $ownerPid) }; exit 1 }; exit 0"
+if %ERRORLEVEL% NEQ 0 (
+  pause
+  exit /b 1
+)
+
 where uv >nul 2>nul
 if %ERRORLEVEL% EQU 0 (
   set "BACKEND_COMMAND=uv run uvicorn --app-dir src excel_manager.main:app --host %API_HOST% --port %API_PORT% --reload"

@@ -91,13 +91,21 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 
 ### アプリ終了後も backend が残る
 
-通常は Electron 終了時に backend も終了します。残っているか確認する場合は次を実行します。
+修正版以降は、Electron 側の終了処理に加えて backend 側が親プロセスを監視します。通常終了だけでなく、Electron が先に終了した場合も backend は自動終了します。
+
+旧配布版で起動した backend が残っている場合は、一度だけ手動停止が必要になることがあります。残っているか確認する場合は次を実行します。
 
 ```powershell
-Get-Process | Where-Object { $_.ProcessName -like "*excel-manager-api*" -or $_.ProcessName -like "*python*" }
+Get-Process excel-manager-api -ErrorAction SilentlyContinue
 ```
 
-開発用 backend と配布版 backend が同時に動いていないか確認してください。
+残っている場合は PID を指定して停止します。
+
+```powershell
+Stop-Process -Id <PID> -Force
+```
+
+配布版 backend が `127.0.0.1:8000` を使用したままだと、開発用の `Start-Dev.cmd` は FastAPI を起動できません。`Start-Dev.cmd` は port owner を診断し、配布版 backend が残っている場合は停止コマンドを表示します。
 
 ## 注意事項
 
