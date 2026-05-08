@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ExcelBookTable } from '../components/ExcelBookTable'
-import { LogPanel } from '../components/LogPanel'
 import { MessagePanel } from '../components/MessagePanel'
 import {
   arrangeWorkbooks,
@@ -123,24 +122,19 @@ export function CurrentWorkbooksPanel(): JSX.Element {
   const [isFetching, setIsFetching] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [logs, setLogs] = useState<UiLogEntry[]>([])
-  const [isLogExpanded, setIsLogExpanded] = useState(false)
   const [uiRefreshIntervalSeconds, setUiRefreshIntervalSeconds] = useState(defaultUiRefreshIntervalSeconds)
   const [backendCollectionIntervalSeconds, setBackendCollectionIntervalSeconds] = useState(10)
   const [historySearchDebounceMs, setHistorySearchDebounceMs] = useState(300)
   const [historyDefaultPageSize, setHistoryDefaultPageSize] = useState<20 | 50 | 100>(50)
-  const [topRegionHeight, setTopRegionHeight] = useState(240)
-  const [messageHeight, setMessageHeight] = useState(56)
-  const [activeDivider, setActiveDivider] = useState<'top-bottom' | 'message-table' | null>(null)
+  const [messageHeight, setMessageHeight] = useState(84)
+  const [activeDivider, setActiveDivider] = useState<'message-table' | null>(null)
   const isFetchingRef = useRef(false)
   const splitPaneRef = useRef<HTMLDivElement | null>(null)
   const upperPaneRef = useRef<HTMLDivElement | null>(null)
   const hasWarnedMissingIpcLogRef = useRef(false)
 
-  const minTopRegionHeight = 180
-  const minBottomPaneHeight = useMemo(() => (isLogExpanded ? 40 : 24), [isLogExpanded])
-  const minMessageHeight = 48
+  const minMessageHeight = 84
   const minTableHeight = 84
-  const dividerHeight = 8
 
   const addLog = useCallback((level: UiLogLevel, message: string): void => {
     const occurredAt = new Date().toISOString()
@@ -292,19 +286,6 @@ export function CurrentWorkbooksPanel(): JSX.Element {
     }
 
     const onPointerMove = (event: PointerEvent): void => {
-      const root = splitPaneRef.current
-      if (!root) {
-        return
-      }
-      const rect = root.getBoundingClientRect()
-      if (activeDivider === 'top-bottom') {
-        const nextTop = event.clientY - rect.top
-        const maxTop = Math.max(minTopRegionHeight, rect.height - minBottomPaneHeight)
-        const clamped = Math.max(minTopRegionHeight, Math.min(nextTop, maxTop))
-        setTopRegionHeight(clamped)
-        return
-      }
-
       const upperRect = upperPaneRef.current?.getBoundingClientRect()
       if (!upperRect) {
         return
@@ -325,7 +306,7 @@ export function CurrentWorkbooksPanel(): JSX.Element {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
     }
-  }, [activeDivider, minBottomPaneHeight])
+  }, [activeDivider, minMessageHeight, minTableHeight])
 
   useEffect(() => {
     const clampPaneHeight = (): void => {
@@ -333,10 +314,7 @@ export function CurrentWorkbooksPanel(): JSX.Element {
       if (!root) {
         return
       }
-      const maxTop = Math.max(minTopRegionHeight, root.clientHeight - minBottomPaneHeight)
-      const clampedTop = Math.max(minTopRegionHeight, Math.min(topRegionHeight, maxTop))
-      const effectiveTopHeight = isLogExpanded ? clampedTop : Math.max(minTopRegionHeight, root.clientHeight - minBottomPaneHeight - dividerHeight)
-      setTopRegionHeight(clampedTop)
+      const effectiveTopHeight = root.clientHeight
       setMessageHeight((current) => {
         const maxMessageHeight = Math.max(minMessageHeight, effectiveTopHeight - minTableHeight)
         return Math.max(minMessageHeight, Math.min(current, maxMessageHeight))
@@ -346,7 +324,7 @@ export function CurrentWorkbooksPanel(): JSX.Element {
     clampPaneHeight()
     window.addEventListener('resize', clampPaneHeight)
     return () => window.removeEventListener('resize', clampPaneHeight)
-  }, [dividerHeight, isLogExpanded, minBottomPaneHeight, minTopRegionHeight, minMessageHeight, minTableHeight, topRegionHeight])
+  }, [minMessageHeight, minTableHeight])
 
   const statusMessage = getStatusMessage(
     apiStatus,
@@ -407,58 +385,67 @@ export function CurrentWorkbooksPanel(): JSX.Element {
     <main className="appShell">
       <header className="topBar">
         <div className="appTitleGroup">
-          <div className="screenTitle">現在開いているブック一覧</div>
-          <span className={`apiBadge ${apiStatus}`}>{getApiStatusLabel(apiStatus)}</span>
+          <div className="titleRow">
+            <div className="screenTitle">現在開いているブック一覧</div>
+            <span className={`apiBadge ${apiStatus}`}>{getApiStatusLabel(apiStatus)}</span>
+          </div>
+          <div className="toolbarTopRow">
+            <button type="button" className="toolbarButton" onClick={() => void loadWorkbooks('manual')}>
+              {isFetching ? '取得中...' : '一覧更新'}
+            </button>
+            <label className="autoRefreshToggle">
+              <input
+                type="checkbox"
+                className="tinyCheckbox"
+                checked={autoRefreshEnabled}
+                onChange={(event) => {
+                  const enabled = event.currentTarget.checked
+                  setAutoRefreshEnabled(enabled)
+                  addLog('info', `定期更新を${enabled ? 'ON' : 'OFF'}にしました。`)
+                }}
+              />
+              <span>定期更新</span>
+            </label>
+          </div>
         </div>
         <div className="toolbar">
-          <button
-            type="button"
-            className="toolbarButton"
-            onClick={() => void runWorkbookAction('表示', showWorkbooks)}
-            disabled={isFetching}
-          >
-            表示
-          </button>
-          <button
-            type="button"
-            className="toolbarButton"
-            onClick={() => void runWorkbookAction('保存', saveWorkbooks)}
-            disabled={isFetching}
-          >
-            保存
-          </button>
-          <button
-            type="button"
-            className="toolbarButton"
-            onClick={() => void runWorkbookAction('閉じる', closeWorkbooks)}
-            disabled={isFetching}
-          >
-            閉じる
-          </button>
-          <button
-            type="button"
-            className="toolbarButton"
-            onClick={() => void runWorkbookAction('ウィンドウ整列', arrangeWorkbooks)}
-            disabled={isFetching}
-          >
-            ウィンドウ整列
-          </button>
-          <label className="autoRefreshToggle">
-            <input
-              type="checkbox"
-              className="tinyCheckbox"
-              checked={autoRefreshEnabled}
-              onChange={(event) => {
-                const enabled = event.currentTarget.checked
-                setAutoRefreshEnabled(enabled)
-                addLog('info', `定期更新を${enabled ? 'ON' : 'OFF'}にしました。`)
-              }}
-            />
-            <span>定期更新</span>
-          </label>
-          <button type="button" className="toolbarButton" onClick={() => void loadWorkbooks('manual')}>
-            {isFetching ? '取得中...' : '一覧更新'}
-          </button>
+          <div className="toolbarActionFrame" aria-label="ブック操作">
+            <div className="toolbarCaption">ブック操作</div>
+            <div className="toolbarButtonsRow">
+              <button
+                type="button"
+                className="toolbarButton"
+                onClick={() => void runWorkbookAction('表示', showWorkbooks)}
+                disabled={isFetching}
+              >
+                表示
+              </button>
+              <button
+                type="button"
+                className="toolbarButton"
+                onClick={() => void runWorkbookAction('保存', saveWorkbooks)}
+                disabled={isFetching}
+              >
+                保存
+              </button>
+              <button
+                type="button"
+                className="toolbarButton"
+                onClick={() => void runWorkbookAction('閉じる', closeWorkbooks)}
+                disabled={isFetching}
+              >
+                閉じる
+              </button>
+              <button
+                type="button"
+                className="toolbarButton"
+                onClick={() => void runWorkbookAction('ウィンドウ整列', arrangeWorkbooks)}
+                disabled={isFetching}
+              >
+                ウィンドウ整列
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -470,6 +457,10 @@ export function CurrentWorkbooksPanel(): JSX.Element {
         <div className="statusItem">
           <span className="statusLabel">収集間隔</span>
           <span className="statusValue">{collectionIntervalSeconds || backendCollectionIntervalSeconds} 秒</span>
+        </div>
+        <div className="statusItem">
+          <span className="statusLabel">一覧更新間隔</span>
+          <span className="statusValue">{uiRefreshIntervalSeconds} 秒</span>
         </div>
         <div className="statusItem">
           <span className="statusLabel">ブック数</span>
@@ -485,10 +476,10 @@ export function CurrentWorkbooksPanel(): JSX.Element {
 
       <section
         ref={splitPaneRef}
-        className={`splitPaneArea ${isLogExpanded ? 'log-expanded' : 'log-collapsed'}`}
-        aria-label="一覧とログ"
+        className="splitPaneArea"
+        aria-label="一覧"
       >
-        <div ref={upperPaneRef} className="upperPane" style={isLogExpanded ? { height: `${topRegionHeight}px` } : undefined}>
+        <div ref={upperPaneRef} className="upperPane">
           <div className="messagePane" style={{ height: `${messageHeight}px` }}>
             <MessagePanel logs={displayLogs} />
           </div>
@@ -507,6 +498,9 @@ export function CurrentWorkbooksPanel(): JSX.Element {
               books={books}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onRowDoubleClick={(workbookId) => {
+                return void runWorkbookAction('表示', async () => await showWorkbooks([workbookId]))
+              }}
               checkedIds={checkedIds}
               onCheckedIdsChange={setCheckedIds}
               onContextAction={(action, workbookId) => {
@@ -526,19 +520,6 @@ export function CurrentWorkbooksPanel(): JSX.Element {
               }}
             />
           </div>
-        </div>
-        <div
-          className="paneDivider"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label="一覧とログの境界"
-          onPointerDown={(event) => {
-            event.preventDefault()
-            setActiveDivider('top-bottom')
-          }}
-        />
-        <div className={`lowerPane ${isLogExpanded ? 'expanded' : 'collapsed'}`}>
-          <LogPanel logs={displayLogs} expanded={isLogExpanded} onToggle={() => setIsLogExpanded((value) => !value)} />
         </div>
       </section>
     </main>

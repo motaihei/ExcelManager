@@ -13,8 +13,8 @@ type SidebarProps = {
 
 const sidebarItems: SidebarItem[] = [
   { id: 'currentWorkbooks', icon: '📄', label: '現在のExcel' },
-  { id: 'folderScan', icon: '📁', label: 'フォルダスキャン' },
-  { id: 'workbookHistory', icon: '🕘', label: '履歴' }
+  { id: 'workbookHistory', icon: '🕘', label: '履歴' },
+  { id: 'folderScan', icon: '📁', label: 'フォルダスキャン' }
 ]
 
 const settingsItem: SidebarItem = { id: 'settings', icon: '⚙', label: '設定' }
@@ -23,7 +23,7 @@ export function Sidebar({ activePanel, onChange }: SidebarProps): JSX.Element {
   return (
     <aside className="sidebar" aria-label="機能ナビゲーション">
       <div className="sidebarBrand" aria-hidden="true">
-        <span className="sidebarBrandShort">EM</span>
+        <span className="sidebarBrandShort"></span>
         <span className="sidebarBrandFull">ExcelManager</span>
       </div>
       <nav className="sidebarNav">

@@ -240,19 +240,16 @@ export function WorkbookHistoryPanel(): JSX.Element {
   return (
     <main className="appShell historyPanelShell">
       <header className="topBar">
-        <div className="appTitleGroup">
+        <div className="appTitleGroup historyTitleGroup">
           <div className="screenTitle">履歴</div>
           <span className={`apiBadge ${apiStatus}`}>{getApiStatusLabel(apiStatus)}</span>
         </div>
-        <div className="toolbar">
+        <div className="toolbar historyHeaderToolbar">
           <button type="button" className="toolbarButton" onClick={() => void runShow()} disabled={isFetching}>
             表示
           </button>
           <button type="button" className="toolbarButton" onClick={() => void runDelete()} disabled={isFetching}>
             履歴から削除
-          </button>
-          <button type="button" className="toolbarButton" onClick={() => void loadHistory()} disabled={isFetching}>
-            {isFetching ? '取得中...' : '一覧更新'}
           </button>
         </div>
       </header>
