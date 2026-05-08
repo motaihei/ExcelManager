@@ -1,54 +1,12 @@
 # AGENTS.md
 
-**Rule:** In each command, **define → use**. Do **not** escape `$`. Use generic `'path/to/file.ext'`.
+## UI実装方針
 
----
+このプロジェクトのUIは、業務用デスクトップアプリ風の高密度レイアウトを優先する。
 
-## 1) READ (UTF‑8 no BOM, line‑numbered)
-
-```bash
-bash -lc 'powershell -NoLogo -Command "
-$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);
-Set-Location -LiteralPath (Convert-Path .);
-function Get-Lines { param([string]$Path,[int]$Skip=0,[int]$First=40)
-  $enc=[Text.UTF8Encoding]::new($false)
-  $text=[IO.File]::ReadAllText($Path,$enc)
-  if($text.Length -gt 0 -and $text[0] -eq [char]0xFEFF){ $text=$text.Substring(1) }
-  $ls=$text -split \"`r?`n\"
-  for($i=$Skip; $i -lt [Math]::Min($Skip+$First,$ls.Length); $i++){ \"{0:D4}: {1}\" -f ($i+1), $ls[$i] }
-}
-Get-Lines -Path \"path/to/file.ext\" -First 120 -Skip 0
-"'
-```
-
----
-
-## 2) WRITE (UTF‑8 no BOM, atomic replace, backup)
-
-```bash
-bash -lc 'powershell -NoLogo -Command "
-$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);
-Set-Location -LiteralPath (Convert-Path .);
-function Write-Utf8NoBom { param([string]$Path,[string]$Content)
-  $dir = Split-Path -Parent $Path
-  if (-not (Test-Path $dir)) {
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
-  }
-  $tmp = [IO.Path]::GetTempFileName()
-  try {
-    $enc = [Text.UTF8Encoding]::new($false)
-    [IO.File]::WriteAllText($tmp,$Content,$enc)
-    Move-Item $tmp $Path -Force
-  }
-  finally {
-    if (Test-Path $tmp) {
-      Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    }
-  }
-}
-$file = "path/to/your_file.ext"
-$enc  = [Text.UTF8Encoding]::new($false)
-$old  = (Test-Path $file) ? ([IO.File]::ReadAllText($file,$enc)) : ''
-Write-Utf8NoBom -Path $file -Content ($old+"`nYOUR_TEXT_HERE`n")
-"'
-```
+- LP風、広告風、余白過多のデザインを避ける
+- テーブルは tkinter Treeview に近い高密度表示にする
+- 行高は低め、罫線あり、ヘッダー明確、横スクロール可
+- サイドバーは通常アイコンのみ、ホバー時に展開する
+- 既存のAPI連携・データフローは、UI変更だけの依頼では変更しない
+- 変更後はブラウザで対象画面を確認し、確認内容を報告する
