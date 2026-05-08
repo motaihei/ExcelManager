@@ -1,4 +1,5 @@
 import type {
+  WorkbookHistoryDeleteResult,
   WorkbookHistoryApi,
   WorkbookHistoryApiResponse,
   WorkbookHistoryListApiData,
@@ -6,6 +7,7 @@ import type {
   WorkbookHistorySearchCondition,
   WorkbookHistoryItem
 } from '../types/workbookHistory'
+import type { WorkbookActionResultApi } from '../types/excelBook'
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
@@ -120,4 +122,52 @@ export async function fetchWorkbookHistory(
     }
     throw new Error(`履歴一覧取得に失敗しました [${category}] endpoint=${endpoint} detail=${detail}`)
   }
+}
+
+export async function showHistoryWorkbooks(workbookIds: string[]): Promise<WorkbookHistoryDeleteResult[]> {
+  const endpoint = `${apiBaseUrl}/workbooks/actions/show`
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ workbook_ids: workbookIds })
+  })
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText || 'API request failed'}`)
+  }
+  const body = (await response.json()) as WorkbookHistoryApiResponse<WorkbookActionResultApi[]>
+  if (!body.success) {
+    throw new Error(body.error?.message ?? 'API レスポンスが success=false を返しました。')
+  }
+  return (body.data ?? []).map((item) => ({
+    workbookId: item.workbook_id,
+    status: item.status,
+    message: item.message
+  }))
+}
+
+export async function deleteWorkbookHistory(workbookIds: number[]): Promise<WorkbookHistoryDeleteResult[]> {
+  const endpoint = `${apiBaseUrl}/workbooks/history/delete`
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ workbook_ids: workbookIds })
+  })
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText || 'API request failed'}`)
+  }
+  const body = (await response.json()) as WorkbookHistoryApiResponse<WorkbookActionResultApi[]>
+  if (!body.success) {
+    throw new Error(body.error?.message ?? 'API レスポンスが success=false を返しました。')
+  }
+  return (body.data ?? []).map((item) => ({
+    workbookId: item.workbook_id,
+    status: item.status,
+    message: item.message
+  }))
 }

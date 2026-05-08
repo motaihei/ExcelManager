@@ -2,6 +2,8 @@ import type {
   ApiError,
   ApiErrorApi,
   ApiResponse,
+  WorkbookActionResult,
+  WorkbookActionResultApi,
   CurrentWorkbooksApiData,
   CurrentWorkbooksView,
   ExcelBook,
@@ -60,6 +62,35 @@ function toCurrentWorkbooksView(data: CurrentWorkbooksApiData): CurrentWorkbooks
   }
 }
 
+function toWorkbookActionResult(item: WorkbookActionResultApi): WorkbookActionResult {
+  return {
+    workbookId: item.workbook_id,
+    status: item.status,
+    message: item.message
+  }
+}
+
+async function postWorkbookAction(endpoint: string, workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  const response = await fetch(`${apiBaseUrl}${endpoint}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ workbook_ids: workbookIds })
+  })
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText || 'API request failed'}`)
+  }
+
+  const body = (await response.json()) as ApiResponse<WorkbookActionResultApi[]>
+  if (!body.success) {
+    throw new Error(body.error?.message ?? 'API レスポンスが success=false を返しました。')
+  }
+  return (body.data ?? []).map(toWorkbookActionResult)
+}
+
 export async function fetchCurrentWorkbooks(): Promise<CurrentWorkbooksView> {
   try {
     const response = await fetch(`${apiBaseUrl}/workbooks/current`, {
@@ -99,4 +130,24 @@ export async function fetchCurrentWorkbooks(): Promise<CurrentWorkbooksView> {
       `ブック一覧取得に失敗しました [UNKNOWN] endpoint=${apiBaseUrl}/workbooks/current detail=不明なエラー`
     )
   }
+}
+
+export async function showWorkbooks(workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  return await postWorkbookAction('/workbooks/actions/show', workbookIds)
+}
+
+export async function saveWorkbooks(workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  return await postWorkbookAction('/workbooks/actions/save', workbookIds)
+}
+
+export async function closeWorkbooks(workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  return await postWorkbookAction('/workbooks/actions/close', workbookIds)
+}
+
+export async function arrangeWorkbooks(workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  return await postWorkbookAction('/workbooks/actions/arrange', workbookIds)
+}
+
+export async function openWorkbookFolders(workbookIds: string[]): Promise<WorkbookActionResult[]> {
+  return await postWorkbookAction('/workbooks/actions/open-folder', workbookIds)
 }

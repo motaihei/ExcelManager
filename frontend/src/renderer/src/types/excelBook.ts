@@ -47,6 +47,20 @@ export type CurrentWorkbooksView = {
   workbooks: ExcelBook[]
 }
 
+export type WorkbookActionStatus = 'success' | 'failed'
+
+export type WorkbookActionResultApi = {
+  workbook_id: string
+  status: WorkbookActionStatus
+  message: string
+}
+
+export type WorkbookActionResult = {
+  workbookId: string
+  status: WorkbookActionStatus
+  message: string
+}
+
 export type FetchStatus = 'idle' | 'loading' | 'success' | 'error'
 export type ApiStatus = 'checking' | 'connected' | 'disconnected'
 export type UiLogLevel = 'info' | 'warning' | 'error'

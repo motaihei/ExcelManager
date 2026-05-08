@@ -1028,3 +1028,27 @@ button:disabled {
 .historyGrid th {
   font-size: 12px;
 }
+
+.contextMenu {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #7c8a9b;
+  background: #f3f6fa;
+}
+
+.contextMenuItem {
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid #c5cfdb;
+  background: transparent;
+}
+
+.contextMenuItem:last-child {
+  border-bottom: none;
+}
+
+.contextMenuItem:hover {
+  background: #d8e8fb;
+}

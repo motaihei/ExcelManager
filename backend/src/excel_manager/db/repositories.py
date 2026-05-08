@@ -299,6 +299,23 @@ class WorkbookRepository:
             detected_source=detected_source,
         )
 
+    def delete_workbook_history_by_ids(self, workbook_ids: list[int]) -> set[int]:
+        if not workbook_ids:
+            return set()
+        placeholders = ', '.join('?' for _ in workbook_ids)
+        with self._lock:
+            existing_rows = self._conn.execute(
+                f"SELECT id FROM excel_workbooks WHERE id IN ({placeholders})",
+                workbook_ids,
+            ).fetchall()
+            existing_ids = {int(row['id']) for row in existing_rows}
+            with self._conn:
+                self._conn.execute(
+                    f"DELETE FROM excel_workbooks WHERE id IN ({placeholders})",
+                    workbook_ids,
+                )
+            return existing_ids
+
 
 class FolderScanRepository:
     def __init__(self, conn: sqlite3.Connection) -> None:

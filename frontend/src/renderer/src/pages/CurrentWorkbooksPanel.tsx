@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExcelBookTable } from '../components/ExcelBookTable'
 import { LogPanel } from '../components/LogPanel'
 import { MessagePanel } from '../components/MessagePanel'
-import { fetchCurrentWorkbooks } from '../services/excelBookService'
+import {
+  arrangeWorkbooks,
+  closeWorkbooks,
+  fetchCurrentWorkbooks,
+  openWorkbookFolders,
+  saveWorkbooks,
+  showWorkbooks
+} from '../services/excelBookService'
 import type { ApiError, ApiStatus, ExcelBook, FetchStatus, UiLogEntry, UiLogLevel } from '../types/excelBook'
 
 const maxLogCount = 100
@@ -361,6 +368,41 @@ export function CurrentWorkbooksPanel(): JSX.Element {
       ...logs
   ]
 
+  const resolveActionTargets = useCallback((): string[] => {
+    if (checkedIds.length > 0) {
+      return checkedIds
+    }
+    if (selectedId) {
+      return [selectedId]
+    }
+    return books.map((book) => book.id)
+  }, [books, checkedIds, selectedId])
+
+  const runWorkbookAction = useCallback(
+    async (
+      label: string,
+      action: (workbookIds: string[]) => Promise<{ workbookId: string; status: 'success' | 'failed'; message: string }[]>
+    ): Promise<void> => {
+      const targets = resolveActionTargets()
+      if (targets.length === 0) {
+        addLog('warning', `${label}対象がありません。`)
+        return
+      }
+      try {
+        const results = await action(targets)
+        const failed = results.filter((item) => item.status === 'failed')
+        addLog('info', `${label}を実行しました。成功 ${results.length - failed.length} 件 / 失敗 ${failed.length} 件`)
+        for (const item of failed) {
+          addLog('warning', `${label}失敗: ${item.workbookId} - ${item.message}`)
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '不明なエラー'
+        addLog('error', `${label}に失敗しました。${message}`)
+      }
+    },
+    [addLog, resolveActionTargets]
+  )
+
   return (
     <main className="appShell">
       <header className="topBar">
@@ -369,6 +411,38 @@ export function CurrentWorkbooksPanel(): JSX.Element {
           <span className={`apiBadge ${apiStatus}`}>{getApiStatusLabel(apiStatus)}</span>
         </div>
         <div className="toolbar">
+          <button
+            type="button"
+            className="toolbarButton"
+            onClick={() => void runWorkbookAction('表示', showWorkbooks)}
+            disabled={isFetching}
+          >
+            表示
+          </button>
+          <button
+            type="button"
+            className="toolbarButton"
+            onClick={() => void runWorkbookAction('保存', saveWorkbooks)}
+            disabled={isFetching}
+          >
+            保存
+          </button>
+          <button
+            type="button"
+            className="toolbarButton"
+            onClick={() => void runWorkbookAction('閉じる', closeWorkbooks)}
+            disabled={isFetching}
+          >
+            閉じる
+          </button>
+          <button
+            type="button"
+            className="toolbarButton"
+            onClick={() => void runWorkbookAction('ウィンドウ整列', arrangeWorkbooks)}
+            disabled={isFetching}
+          >
+            ウィンドウ整列
+          </button>
           <label className="autoRefreshToggle">
             <input
               type="checkbox"
@@ -435,6 +509,21 @@ export function CurrentWorkbooksPanel(): JSX.Element {
               onSelect={setSelectedId}
               checkedIds={checkedIds}
               onCheckedIdsChange={setCheckedIds}
+              onContextAction={(action, workbookId) => {
+                if (action === 'show') {
+                  return runWorkbookAction('表示', async () => await showWorkbooks([workbookId]))
+                }
+                if (action === 'save') {
+                  return runWorkbookAction('保存', async () => await saveWorkbooks([workbookId]))
+                }
+                if (action === 'close') {
+                  return runWorkbookAction('閉じる', async () => await closeWorkbooks([workbookId]))
+                }
+                if (action === 'arrange') {
+                  return runWorkbookAction('ウィンドウ整列', async () => await arrangeWorkbooks([workbookId]))
+                }
+                return runWorkbookAction('フォルダを開く', async () => await openWorkbookFolders([workbookId]))
+              }}
             />
           </div>
         </div>

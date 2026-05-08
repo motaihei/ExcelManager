@@ -25,6 +25,7 @@ type WorkbookHistoryTableProps = {
   sortDirection: SortDirection
   onSortChange: (sortKey: HistorySortKey, sortDirection: SortDirection) => void
   disabled?: boolean
+  onContextAction?: (action: 'show' | 'delete', item: WorkbookHistoryItem) => Promise<void> | void
 }
 
 const defaultColumnWidths: ColumnWidthState = {
@@ -92,11 +93,13 @@ export function WorkbookHistoryTable({
   sortKey,
   sortDirection,
   onSortChange,
-  disabled = false
+  disabled = false,
+  onContextAction
 }: WorkbookHistoryTableProps): JSX.Element {
   const tableRef = useRef<HTMLTableElement | null>(null)
   const [columnWidths, setColumnWidths] = useState<ColumnWidthState>(defaultColumnWidths)
   const [resizingColumn, setResizingColumn] = useState<ColumnKey | null>(null)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: WorkbookHistoryItem } | null>(null)
   const checkedIdSet = useMemo(() => new Set(checkedIds), [checkedIds])
   const allChecked = items.length > 0 && checkedIds.length === items.length
 
@@ -120,6 +123,15 @@ export function WorkbookHistoryTable({
     }
     return sortDirection === 'asc' ? ' ▲' : ' ▼'
   }
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return undefined
+    }
+    const close = (): void => setContextMenu(null)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [contextMenu])
 
   useEffect(() => {
     if (!resizingColumn) {
@@ -262,6 +274,12 @@ export function WorkbookHistoryTable({
                 <tr
                   key={item.id}
                   className={selectedId === item.id ? 'selected' : undefined}
+                  onContextMenu={(event) => {
+                    event.preventDefault()
+                    if (disabled) return
+                    onSelect(item.id)
+                    setContextMenu({ x: event.clientX, y: event.clientY, item })
+                  }}
                   onClick={() => {
                     if (disabled) return
                     onSelect(item.id)
@@ -309,6 +327,27 @@ export function WorkbookHistoryTable({
           )}
         </tbody>
       </table>
+      {contextMenu ? (
+        <div className="contextMenu" style={{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }}>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('show', contextMenu.item); setContextMenu(null) }}>表示</button>
+          <button
+            type="button"
+            className="contextMenuItem"
+            onClick={() => {
+              const folder = contextMenu.item.fullPath.includes('\\')
+                ? contextMenu.item.fullPath.substring(0, contextMenu.item.fullPath.lastIndexOf('\\'))
+                : contextMenu.item.fullPath
+              void navigator.clipboard.writeText(folder)
+              setContextMenu(null)
+            }}
+          >
+            フォルダを開く
+          </button>
+          <button type="button" className="contextMenuItem" onClick={() => { void navigator.clipboard.writeText(contextMenu.item.fullPath); setContextMenu(null) }}>パスコピー</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void navigator.clipboard.writeText(contextMenu.item.name); setContextMenu(null) }}>ブック名コピー</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('delete', contextMenu.item); setContextMenu(null) }}>履歴から削除</button>
+        </div>
+      ) : null}
     </div>
   )
 }

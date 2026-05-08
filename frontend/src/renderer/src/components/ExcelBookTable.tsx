@@ -7,6 +7,10 @@ type ExcelBookTableProps = {
   onSelect: (id: string) => void
   checkedIds: string[]
   onCheckedIdsChange: (ids: string[]) => void
+  onContextAction?: (
+    action: 'show' | 'save' | 'close' | 'arrange' | 'open-folder',
+    workbookId: string
+  ) => Promise<void> | void
 }
 
 type SortKey = 'name' | 'fullPath' | 'saved' | 'readOnly'
@@ -29,13 +33,15 @@ export function ExcelBookTable({
   selectedId,
   onSelect,
   checkedIds,
-  onCheckedIdsChange
+  onCheckedIdsChange,
+  onContextAction
 }: ExcelBookTableProps): JSX.Element {
   const tableRef = useRef<HTMLTableElement | null>(null)
   const [sortKey, setSortKey] = useState<SortKey | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>(null)
   const [columnWidths, setColumnWidths] = useState<ColumnWidthState>(defaultColumnWidths)
   const [resizingColumn, setResizingColumn] = useState<ColumnKey | null>(null)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; book: ExcelBook } | null>(null)
 
   const checkedIdSet = useMemo(() => new Set(checkedIds), [checkedIds])
   const allChecked = books.length > 0 && checkedIds.length === books.length
@@ -91,6 +97,15 @@ export function ExcelBookTable({
     }
     return sortDirection === 'asc' ? ' ▲' : ' ▼'
   }
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return undefined
+    }
+    const close = (): void => setContextMenu(null)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [contextMenu])
 
   useEffect(() => {
     if (!resizingColumn) {
@@ -247,6 +262,14 @@ export function ExcelBookTable({
                 <tr
                   key={book.id}
                   className={selected ? 'selected' : undefined}
+                  onContextMenu={(event) => {
+                    event.preventDefault()
+                    onSelect(book.id)
+                    if (!checked) {
+                      onCheckedIdsChange([...checkedIds, book.id])
+                    }
+                    setContextMenu({ x: event.clientX, y: event.clientY, book })
+                  }}
                   onClick={() => {
                     onSelect(book.id)
                     if (!checked) {
@@ -293,6 +316,17 @@ export function ExcelBookTable({
           )}
         </tbody>
       </table>
+      {contextMenu ? (
+        <div className="contextMenu" style={{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }}>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('show', contextMenu.book.id); setContextMenu(null) }}>表示</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('save', contextMenu.book.id); setContextMenu(null) }}>保存</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('close', contextMenu.book.id); setContextMenu(null) }}>閉じる</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('arrange', contextMenu.book.id); setContextMenu(null) }}>ウィンドウ整列</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void onContextAction?.('open-folder', contextMenu.book.id); setContextMenu(null) }}>フォルダを開く</button>
+          <button type="button" className="contextMenuItem" onClick={() => { if (contextMenu.book.fullPath) { void navigator.clipboard.writeText(contextMenu.book.fullPath) }; setContextMenu(null) }}>パスコピー</button>
+          <button type="button" className="contextMenuItem" onClick={() => { void navigator.clipboard.writeText(contextMenu.book.name); setContextMenu(null) }}>ブック名コピー</button>
+        </div>
+      ) : null}
     </div>
   )
 }

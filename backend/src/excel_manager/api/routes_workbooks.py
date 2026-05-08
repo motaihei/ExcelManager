@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from datetime import datetime
 
@@ -11,13 +12,18 @@ from excel_manager.models.schemas import (
     ApiResponse,
     CurrentWorkbooksData,
     ErrorInfo,
+    WorkbookActionRequest,
+    WorkbookActionResultData,
     WorkbookHistoryItemData,
+    WorkbookHistoryDeleteRequest,
     WorkbookHistoryListData,
     WorkbookView,
 )
+from excel_manager.services.workbook_actions import ActionTarget, WorkbookActionsService
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+actions_service = WorkbookActionsService()
 
 ALLOWED_PAGE_SIZES = {20, 50, 100}
 ALLOWED_SEARCH_TARGETS = {'name', 'full_path', 'both'}
@@ -230,3 +236,95 @@ def _error(code: str, message: str) -> ApiResponse:
         data=None,
         error=ErrorInfo(code=code, message=message, occurred_at=to_api_datetime(now_jst())),
     )
+
+
+def _select_targets(request: Request, workbook_ids: list[str]) -> list[ActionTarget]:
+    state = request.app.state.state_store.get_snapshot()
+    by_id: dict[str, ActionTarget] = {}
+    for wb in state.workbooks:
+        workbook_id = wb.get('full_path') or wb.get('temporary_id')
+        if not workbook_id:
+            continue
+        by_id[workbook_id] = ActionTarget(
+            workbook_id=str(workbook_id),
+            name=str(wb.get('name') or ''),
+            full_path=str(wb['full_path']) if wb.get('full_path') else None,
+        )
+
+    if not workbook_ids:
+        return list(by_id.values())
+
+    targets: list[ActionTarget] = []
+    for workbook_id in workbook_ids:
+        if workbook_id in by_id:
+            targets.append(by_id[workbook_id])
+            continue
+
+        normalized_id = str(workbook_id).strip()
+        if normalized_id and _looks_like_saved_workbook_path(normalized_id):
+            targets.append(
+                ActionTarget(
+                    workbook_id=normalized_id,
+                    name=os.path.basename(normalized_id),
+                    full_path=normalized_id,
+                )
+            )
+    return targets
+
+
+def _looks_like_saved_workbook_path(value: str) -> bool:
+    lowered = value.lower()
+    return lowered.endswith(('.xlsx', '.xlsm', '.xls', '.xlsb'))
+
+
+def _action_response(results: list[dict[str, str]]) -> ApiResponse:
+    return ApiResponse(
+        success=True,
+        data=[WorkbookActionResultData(**item).model_dump() for item in results],
+        error=None,
+    )
+
+
+@router.post('/workbooks/actions/show', response_model=ApiResponse)
+async def show_workbooks(request: Request, payload: WorkbookActionRequest) -> ApiResponse:
+    targets = _select_targets(request, payload.workbook_ids)
+    return _action_response(actions_service.show(targets))
+
+
+@router.post('/workbooks/actions/save', response_model=ApiResponse)
+async def save_workbooks(request: Request, payload: WorkbookActionRequest) -> ApiResponse:
+    targets = _select_targets(request, payload.workbook_ids)
+    return _action_response(actions_service.save(targets))
+
+
+@router.post('/workbooks/actions/close', response_model=ApiResponse)
+async def close_workbooks(request: Request, payload: WorkbookActionRequest) -> ApiResponse:
+    targets = _select_targets(request, payload.workbook_ids)
+    return _action_response(actions_service.close(targets))
+
+
+@router.post('/workbooks/actions/arrange', response_model=ApiResponse)
+async def arrange_workbooks(request: Request, payload: WorkbookActionRequest) -> ApiResponse:
+    targets = _select_targets(request, payload.workbook_ids)
+    return _action_response(actions_service.arrange(targets))
+
+
+@router.post('/workbooks/actions/open-folder', response_model=ApiResponse)
+async def open_workbook_folder(request: Request, payload: WorkbookActionRequest) -> ApiResponse:
+    targets = _select_targets(request, payload.workbook_ids)
+    return _action_response(actions_service.open_folder(targets))
+
+
+@router.post('/workbooks/history/delete', response_model=ApiResponse)
+async def delete_workbook_history(request: Request, payload: WorkbookHistoryDeleteRequest) -> ApiResponse:
+    repository = request.app.state.workbook_repository
+    deleted_ids = repository.delete_workbook_history_by_ids(payload.workbook_ids)
+    results = [
+        {
+            'workbook_id': str(workbook_id),
+            'status': 'success' if workbook_id in deleted_ids else 'failed',
+            'message': '履歴を削除しました。' if workbook_id in deleted_ids else '対象履歴が見つかりません。',
+        }
+        for workbook_id in payload.workbook_ids
+    ]
+    return _action_response(results)

@@ -107,3 +107,17 @@ class FolderScanErrorData(BaseModel):
 class FolderScanErrorsData(BaseModel):
     scan_run_id: int
     errors: list[FolderScanErrorData]
+
+
+class WorkbookActionRequest(BaseModel):
+    workbook_ids: list[str] = Field(default_factory=list)
+
+
+class WorkbookHistoryDeleteRequest(BaseModel):
+    workbook_ids: list[int] = Field(default_factory=list)
+
+
+class WorkbookActionResultData(BaseModel):
+    workbook_id: str
+    status: Literal['success', 'failed']
+    message: str

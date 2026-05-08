@@ -90,3 +90,9 @@ export type WorkbookHistorySearchCondition = {
 
 export type WorkbookHistoryApiResponse<T> = ApiResponse<T>
 export type WorkbookHistoryApiError = ApiErrorApi
+
+export type WorkbookHistoryDeleteResult = {
+  workbookId: string
+  status: 'success' | 'failed'
+  message: string
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WorkbookHistoryTable } from '../components/WorkbookHistoryTable'
-import { fetchWorkbookHistory } from '../services/workbookHistoryService'
+import { deleteWorkbookHistory, fetchWorkbookHistory, showHistoryWorkbooks } from '../services/workbookHistoryService'
 import type {
   HistoryDateField,
   HistoryPageSize,
@@ -189,6 +189,54 @@ export function WorkbookHistoryPanel(): JSX.Element {
   const fromCount = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
   const toCount = totalCount === 0 ? 0 : Math.min(page * pageSize, totalCount)
 
+  const resolveHistoryTargets = useCallback((): WorkbookHistoryItem[] => {
+    if (checkedIds.length > 0) {
+      return items.filter((item) => checkedIds.includes(item.id))
+    }
+    if (selectedId != null) {
+      return items.filter((item) => item.id === selectedId)
+    }
+    return items
+  }, [checkedIds, items, selectedId])
+
+  const runShow = useCallback(async (): Promise<void> => {
+    const targets = resolveHistoryTargets()
+    if (targets.length === 0) {
+      setErrorMessage('表示対象がありません。')
+      return
+    }
+    try {
+      const results = await showHistoryWorkbooks(targets.map((item) => item.fullPath))
+      if (results.length === 0) {
+        throw new Error('表示対象を特定できませんでした。履歴行のフルパスを確認してください。')
+      }
+      const failed = results.find((item) => item.status !== 'success')
+      if (failed) {
+        throw new Error(failed.message || '表示に失敗しました。')
+      }
+      setErrorMessage(null)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : '表示に失敗しました。')
+    }
+  }, [resolveHistoryTargets])
+
+  const runDelete = useCallback(async (): Promise<void> => {
+    const targets = resolveHistoryTargets()
+    if (targets.length === 0) {
+      setErrorMessage('削除対象がありません。')
+      return
+    }
+    try {
+      await deleteWorkbookHistory(targets.map((item) => item.id))
+      setCheckedIds([])
+      setSelectedId(null)
+      setErrorMessage(null)
+      await loadHistory()
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : '履歴削除に失敗しました。')
+    }
+  }, [loadHistory, resolveHistoryTargets])
+
   return (
     <main className="appShell historyPanelShell">
       <header className="topBar">
@@ -197,6 +245,12 @@ export function WorkbookHistoryPanel(): JSX.Element {
           <span className={`apiBadge ${apiStatus}`}>{getApiStatusLabel(apiStatus)}</span>
         </div>
         <div className="toolbar">
+          <button type="button" className="toolbarButton" onClick={() => void runShow()} disabled={isFetching}>
+            表示
+          </button>
+          <button type="button" className="toolbarButton" onClick={() => void runDelete()} disabled={isFetching}>
+            履歴から削除
+          </button>
           <button type="button" className="toolbarButton" onClick={() => void loadHistory()} disabled={isFetching}>
             {isFetching ? '取得中...' : '一覧更新'}
           </button>
@@ -366,6 +420,28 @@ export function WorkbookHistoryPanel(): JSX.Element {
         sortDirection={sortDirection}
         onSortChange={onSortChange}
         disabled={isFetching}
+        onContextAction={async (action, item) => {
+          try {
+            if (action === 'show') {
+              const results = await showHistoryWorkbooks([item.fullPath])
+              if (results.length === 0) {
+                throw new Error('表示対象を特定できませんでした。履歴行のフルパスを確認してください。')
+              }
+              const failed = results.find((result) => result.status !== 'success')
+              if (failed) {
+                throw new Error(failed.message || '表示に失敗しました。')
+              }
+              setErrorMessage(null)
+              return
+            }
+
+            await deleteWorkbookHistory([item.id])
+            setErrorMessage(null)
+            await loadHistory()
+          } catch (error) {
+            setErrorMessage(error instanceof Error ? error.message : '操作に失敗しました。')
+          }
+        }}
       />
 
       <section className="historyPagerFooter">
