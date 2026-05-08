@@ -122,3 +122,6 @@ repomix-output.*
 *.repomix.*.md
 *.repomix.*.xml
 *.repomix.*.txt
+
+# Codex local workspace metadata
+.agents/
