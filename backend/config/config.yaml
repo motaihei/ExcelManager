@@ -1,4 +1,4 @@
-collection_interval_seconds: 60
+collection_interval_seconds: 10
 debug_logging: true
 retry_count: 3
 retry_interval_seconds: 1
