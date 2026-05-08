@@ -62,6 +62,7 @@ yarn-error.log*
 pnpm-debug.log*
 frontend/dist/
 frontend/out/
+frontend/release/
 frontend/build/
 frontend/coverage/
 frontend/.vite/

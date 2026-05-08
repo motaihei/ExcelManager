@@ -81,6 +81,11 @@ async def root() -> dict:
     return {"message": "ExcelManager running"}
 
 
+@app.get("/health")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
 app.include_router(workbooks_router)
 app.include_router(settings_router)
 app.include_router(folders_router)

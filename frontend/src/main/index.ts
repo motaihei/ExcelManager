@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
+import { type ChildProcess, spawn } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { appendFile, copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -29,12 +30,22 @@ const defaultSettings: UiSettings = {
   historyDefaultPageSize: 50
 }
 
+const backendHealthUrl = 'http://127.0.0.1:8000/health'
+const backendStartupTimeoutMs = 30_000
+const backendHealthPollIntervalMs = 500
+let backendProcess: ChildProcess | null = null
+let isQuitting = false
+
+function getRuntimeRoot(): string {
+  return is.dev ? process.cwd() : app.getPath('userData')
+}
+
 function getConfigDir(): string {
-  return join(process.cwd(), 'config')
+  return join(getRuntimeRoot(), 'config')
 }
 
 function getLogsDir(): string {
-  return join(process.cwd(), 'logs')
+  return join(getRuntimeRoot(), 'logs')
 }
 
 function getSettingsPath(): string {
@@ -49,6 +60,85 @@ function ensureDir(dir: string): void {
   if (!existsSync(dir)) {
     mkdirSync(dir, { recursive: true })
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+function getBackendExePath(): string {
+  return join(process.resourcesPath, 'backend', 'excel-manager-api.exe')
+}
+
+function stopBackendProcess(): void {
+  if (!backendProcess || backendProcess.killed) {
+    backendProcess = null
+    return
+  }
+
+  backendProcess.kill()
+  backendProcess = null
+}
+
+async function waitForBackendHealth(): Promise<void> {
+  const startedAt = Date.now()
+  while (Date.now() - startedAt < backendStartupTimeoutMs) {
+    if (!backendProcess) {
+      throw new Error('Backend process exited before becoming healthy.')
+    }
+
+    try {
+      const response = await fetch(backendHealthUrl, {
+        signal: AbortSignal.timeout(2_000)
+      })
+      if (response.ok && backendProcess) {
+        return
+      }
+    } catch {
+      // Backend is still starting.
+    }
+
+    await sleep(backendHealthPollIntervalMs)
+  }
+
+  throw new Error(`Backend health check timed out: ${backendHealthUrl}`)
+}
+
+async function startPackagedBackend(): Promise<void> {
+  if (is.dev || backendProcess) {
+    return
+  }
+
+  const backendExePath = getBackendExePath()
+  if (!existsSync(backendExePath)) {
+    throw new Error(`Backend executable was not found: ${backendExePath}`)
+  }
+
+  const appDataRoot = app.getPath('userData')
+  ensureDir(appDataRoot)
+
+  backendProcess = spawn(backendExePath, [], {
+    cwd: appDataRoot,
+    detached: false,
+    stdio: 'ignore',
+    windowsHide: true,
+    env: {
+      ...process.env,
+      EXCEL_MANAGER_APP_DATA_DIR: appDataRoot,
+      ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173,file://,null'
+    }
+  })
+
+  backendProcess.once('exit', (code, signal) => {
+    backendProcess = null
+    if (!isQuitting) {
+      console.error(`backend process exited unexpectedly: code=${code ?? 'null'} signal=${signal ?? 'null'}`)
+    }
+  })
+
+  await waitForBackendHealth()
 }
 
 function normalizeSettings(value: Partial<UiSettings> | null | undefined): UiSettings {
@@ -183,7 +273,7 @@ function registerIpcHandlers(): void {
 }
 
 function createWindow(): void {
-  const appIconPath = join(process.cwd(), 'assets', 'icons', 'app.ico')
+  const appIconPath = is.dev ? join(process.cwd(), 'assets', 'icons', 'app.ico') : undefined
   const mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,
@@ -232,18 +322,42 @@ app.whenReady().then(() => {
       await initializeUiLogFile()
       await writeUiLog({ level: 'info', eventType: 'SYSTEM', message: 'UIアプリを起動しました。' })
       await loadSettings()
+      await startPackagedBackend()
       createWindow()
     } catch (error) {
       console.error('startup initialization failed:', error)
-      createWindow()
+      if (is.dev) {
+        createWindow()
+        return
+      }
+
+      const detail = error instanceof Error ? error.message : String(error)
+      dialog.showErrorBox('ExcelManager backend 起動失敗', `backend を起動できませんでした。\n\n${detail}`)
+      stopBackendProcess()
+      app.quit()
     }
   })()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
+      void (async () => {
+        try {
+          await startPackagedBackend()
+          createWindow()
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error)
+          dialog.showErrorBox('ExcelManager backend 起動失敗', `backend を起動できませんでした。\n\n${detail}`)
+          stopBackendProcess()
+          app.quit()
+        }
+      })()
     }
   })
+})
+
+app.on('before-quit', () => {
+  isQuitting = true
+  stopBackendProcess()
 })
 
 app.on('window-all-closed', () => {

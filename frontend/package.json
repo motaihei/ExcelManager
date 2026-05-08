@@ -7,8 +7,36 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "tsc --noEmit && electron-vite build",
+    "build:win": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --win nsis",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit"
+  },
+  "build": {
+    "appId": "com.excelmanager.app",
+    "productName": "ExcelManager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/excel-manager-api.exe",
+        "to": "backend/excel-manager-api.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icons/app.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
   },
   "dependencies": {
     "@electron-toolkit/preload": "latest",
@@ -22,6 +50,7 @@
     "@types/react-dom": "latest",
     "@vitejs/plugin-react": "5.2.0",
     "electron": "latest",
+    "electron-builder": "^26.8.1",
     "electron-vite": "5.0.0",
     "typescript": "latest",
     "vite": "7.3.2"
