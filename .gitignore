@@ -98,6 +98,7 @@ backend/logs/
 *.tmp
 *.temp
 temp_test/
+release-assets/
 
 # Excel temporary lock files
 ~$*.xls

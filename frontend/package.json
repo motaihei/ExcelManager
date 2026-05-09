@@ -25,6 +25,10 @@
       {
         "from": "../backend/dist/excel-manager-api.exe",
         "to": "backend/excel-manager-api.exe"
+      },
+      {
+        "from": "assets/icons/app.ico",
+        "to": "icons/app.ico"
       }
     ],
     "win": {
@@ -33,6 +37,9 @@
       "signAndEditExecutable": false
     },
     "nsis": {
+      "installerIcon": "assets/icons/app.ico",
+      "uninstallerIcon": "assets/icons/app.ico",
+      "installerHeaderIcon": "assets/icons/app.ico",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true

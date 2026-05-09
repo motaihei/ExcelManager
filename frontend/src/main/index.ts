@@ -74,6 +74,17 @@ function getBackendExePath(): string {
   return join(process.resourcesPath, 'backend', 'excel-manager-api.exe')
 }
 
+function getAppIconPath(): string | undefined {
+  const iconCandidates = is.dev
+    ? [join(process.cwd(), 'assets', 'icons', 'app.ico')]
+    : [
+        join(process.resourcesPath, 'icons', 'app.ico'),
+        join(process.resourcesPath, 'assets', 'icons', 'app.ico')
+      ]
+
+  return iconCandidates.find((iconPath) => existsSync(iconPath))
+}
+
 function execFileAsync(
   file: string,
   args: string[],
@@ -372,14 +383,14 @@ function registerIpcHandlers(): void {
 }
 
 function createWindow(): void {
-  const appIconPath = is.dev ? join(process.cwd(), 'assets', 'icons', 'app.ico') : undefined
+  const appIconPath = getAppIconPath()
   const mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,
     minWidth: 960,
     minHeight: 640,
     title: 'ExcelManager',
-    icon: existsSync(appIconPath) ? appIconPath : undefined,
+    icon: appIconPath,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
