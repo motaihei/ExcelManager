@@ -1,6 +1,6 @@
 {
   "name": "excel-manager-frontend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Electron UI for ExcelManager.",
   "main": "./out/main/index.js",
   "private": true,
