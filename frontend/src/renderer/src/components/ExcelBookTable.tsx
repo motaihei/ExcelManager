@@ -27,6 +27,7 @@ const defaultColumnWidths: ColumnWidthState = {
   readOnly: 90
 }
 
+const checkColumnWidth = 34
 const minColumnWidth = 0
 
 export function ExcelBookTable({
@@ -47,6 +48,10 @@ export function ExcelBookTable({
 
   const checkedIdSet = useMemo(() => new Set(checkedIds), [checkedIds])
   const allChecked = books.length > 0 && checkedIds.length === books.length
+  const tableWidth = useMemo(
+    () => checkColumnWidth + Object.values(columnWidths).reduce((total, width) => total + width, 0),
+    [columnWidths]
+  )
 
   const sortedBooks = useMemo(() => {
     const values = [...books]
@@ -160,9 +165,9 @@ export function ExcelBookTable({
 
   return (
     <div className="tableFrame">
-      <table ref={tableRef} className="workbookGrid">
+      <table ref={tableRef} className="workbookGrid" style={{ minWidth: `${tableWidth}px`, width: `${tableWidth}px` }}>
         <colgroup>
-          <col className="colCheck" />
+          <col className="colCheck" style={{ width: `${checkColumnWidth}px` }} />
           <col className="colName" style={{ width: `${columnWidths.name}px` }} />
           <col className="colPath" style={{ width: `${columnWidths.fullPath}px` }} />
           <col className="colSaved" style={{ width: `${columnWidths.saved}px` }} />
@@ -192,6 +197,10 @@ export function ExcelBookTable({
                 role="separator"
                 aria-orientation="vertical"
                 aria-label="ブック名列の幅変更"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
                 onPointerDown={(event) => {
                   event.preventDefault()
                   event.stopPropagation()
@@ -211,6 +220,10 @@ export function ExcelBookTable({
                 role="separator"
                 aria-orientation="vertical"
                 aria-label="フルパス列の幅変更"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
                 onPointerDown={(event) => {
                   event.preventDefault()
                   event.stopPropagation()
@@ -230,6 +243,10 @@ export function ExcelBookTable({
                 role="separator"
                 aria-orientation="vertical"
                 aria-label="保存状態列の幅変更"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
                 onPointerDown={(event) => {
                   event.preventDefault()
                   event.stopPropagation()

@@ -42,6 +42,7 @@ const defaultColumnWidths: ColumnWidthState = {
   detectedSource: 110
 }
 
+const checkColumnWidth = 34
 const minColumnWidth = 60
 
 const sortableColumnMap: Record<ColumnKey, HistorySortKey> = {
@@ -104,6 +105,10 @@ export function WorkbookHistoryTable({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: WorkbookHistoryItem } | null>(null)
   const checkedIdSet = useMemo(() => new Set(checkedIds), [checkedIds])
   const allChecked = items.length > 0 && checkedIds.length === items.length
+  const tableWidth = useMemo(
+    () => checkColumnWidth + Object.values(columnWidths).reduce((total, width) => total + width, 0),
+    [columnWidths]
+  )
 
   const toggleSort = (column: ColumnKey): void => {
     const nextSortKey = sortableColumnMap[column]
@@ -193,9 +198,13 @@ export function WorkbookHistoryTable({
 
   return (
     <div className="tableFrame">
-      <table ref={tableRef} className="workbookGrid historyGrid">
+      <table
+        ref={tableRef}
+        className="workbookGrid historyGrid"
+        style={{ minWidth: `${tableWidth}px`, width: `${tableWidth}px` }}
+      >
         <colgroup>
-          <col className="colCheck" />
+          <col className="colCheck" style={{ width: `${checkColumnWidth}px` }} />
           <col style={{ width: `${columnWidths.name}px` }} />
           <col style={{ width: `${columnWidths.fullPath}px` }} />
           <col style={{ width: `${columnWidths.extension}px` }} />
@@ -246,6 +255,10 @@ export function WorkbookHistoryTable({
                     className="columnResizeHandle"
                     role="separator"
                     aria-orientation="vertical"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                    }}
                     onPointerDown={(event) => {
                       event.preventDefault()
                       event.stopPropagation()
