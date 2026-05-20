@@ -19,6 +19,7 @@ type WorkbookHistoryTableProps = {
   items: WorkbookHistoryItem[]
   selectedId: number | null
   onSelect: (id: number) => void
+  onRowDoubleClick?: (item: WorkbookHistoryItem) => Promise<void> | void
   checkedIds: number[]
   onCheckedIdsChange: (ids: number[]) => void
   sortKey: HistorySortKey
@@ -88,6 +89,7 @@ export function WorkbookHistoryTable({
   items,
   selectedId,
   onSelect,
+  onRowDoubleClick,
   checkedIds,
   onCheckedIdsChange,
   sortKey,
@@ -283,6 +285,11 @@ export function WorkbookHistoryTable({
                   onClick={() => {
                     if (disabled) return
                     onSelect(item.id)
+                  }}
+                  onDoubleClick={() => {
+                    if (disabled) return
+                    onSelect(item.id)
+                    void onRowDoubleClick?.(item)
                   }}
                 >
                   <td className="colCheck">

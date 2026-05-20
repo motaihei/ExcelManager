@@ -5,6 +5,7 @@ type ExcelBookTableProps = {
   books: ExcelBook[]
   selectedId: string | null
   onSelect: (id: string) => void
+  onRowDoubleClick?: (id: string) => Promise<void> | void
   checkedIds: string[]
   onCheckedIdsChange: (ids: string[]) => void
   onContextAction?: (
@@ -32,6 +33,7 @@ export function ExcelBookTable({
   books,
   selectedId,
   onSelect,
+  onRowDoubleClick,
   checkedIds,
   onCheckedIdsChange,
   onContextAction
@@ -275,6 +277,13 @@ export function ExcelBookTable({
                     if (!checked) {
                       onCheckedIdsChange([...checkedIds, book.id])
                     }
+                  }}
+                  onDoubleClick={() => {
+                    onSelect(book.id)
+                    if (!checked) {
+                      onCheckedIdsChange([...checkedIds, book.id])
+                    }
+                    void onRowDoubleClick?.(book.id)
                   }}
                 >
                   <td className="colCheck">

@@ -199,8 +199,7 @@ export function WorkbookHistoryPanel(): JSX.Element {
     return items
   }, [checkedIds, items, selectedId])
 
-  const runShow = useCallback(async (): Promise<void> => {
-    const targets = resolveHistoryTargets()
+  const runShowTargets = useCallback(async (targets: WorkbookHistoryItem[]): Promise<void> => {
     if (targets.length === 0) {
       setErrorMessage('表示対象がありません。')
       return
@@ -218,7 +217,11 @@ export function WorkbookHistoryPanel(): JSX.Element {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : '表示に失敗しました。')
     }
-  }, [resolveHistoryTargets])
+  }, [])
+
+  const runShow = useCallback(async (): Promise<void> => {
+    await runShowTargets(resolveHistoryTargets())
+  }, [resolveHistoryTargets, runShowTargets])
 
   const runDelete = useCallback(async (): Promise<void> => {
     const targets = resolveHistoryTargets()
@@ -417,18 +420,11 @@ export function WorkbookHistoryPanel(): JSX.Element {
         sortDirection={sortDirection}
         onSortChange={onSortChange}
         disabled={isFetching}
+        onRowDoubleClick={(item) => runShowTargets([item])}
         onContextAction={async (action, item) => {
           try {
             if (action === 'show') {
-              const results = await showHistoryWorkbooks([item.fullPath])
-              if (results.length === 0) {
-                throw new Error('表示対象を特定できませんでした。履歴行のフルパスを確認してください。')
-              }
-              const failed = results.find((result) => result.status !== 'success')
-              if (failed) {
-                throw new Error(failed.message || '表示に失敗しました。')
-              }
-              setErrorMessage(null)
+              await runShowTargets([item])
               return
             }
 
